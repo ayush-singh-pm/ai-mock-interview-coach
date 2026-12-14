@@ -16,8 +16,11 @@ from google.genai import types
 # Settings
 # ---------------------------------------------------------------------------
 
-# If Google renames its models, change this one line (see the model list in Google AI Studio).
-MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+# Main model + a backup model used when the main one is busy.
+# If Google renames its models, change these defaults, or set GEMINI_MODEL / GEMINI_FALLBACK_MODEL in Streamlit secrets.
+DEFAULT_MODEL = "gemini-3.5-flash"
+DEFAULT_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+RETRY_WAITS = [2, 5]  # seconds to wait before retrying a busy model
 
 ROLES = ["Product Manager", "Associate Product Manager", "AI Product Manager"]
 
@@ -43,12 +46,16 @@ st.set_page_config(page_title="AI Mock Interview Coach", page_icon="🎤", layou
 # Gemini helpers
 # ---------------------------------------------------------------------------
 
-def get_api_key():
-    """Read the API key from Streamlit secrets (local file or Streamlit Cloud) or an environment variable."""
+def get_setting(name, default=None):
+    """Read a setting from Streamlit secrets (local file or Streamlit Cloud), then environment variables."""
     try:
-        return st.secrets["GEMINI_API_KEY"]
+        return st.secrets[name]
     except Exception:
-        return os.getenv("GEMINI_API_KEY")
+        return os.getenv(name, default)
+
+
+def get_api_key():
+    return get_setting("GEMINI_API_KEY")
 
 
 @st.cache_resource
@@ -56,18 +63,47 @@ def get_client(api_key):
     return genai.Client(api_key=api_key)
 
 
+def is_busy_error(error):
+    text = str(error)
+    return any(code in text for code in ["503", "UNAVAILABLE", "429", "RESOURCE_EXHAUSTED", "500", "INTERNAL", "overloaded"])
+
+
+def is_model_missing_error(error):
+    text = str(error)
+    return "404" in text or "NOT_FOUND" in text
+
+
 def ask_gemini(contents, temperature):
-    """Send a request to Gemini and return its answer as a Python dict (the AI is told to reply in JSON)."""
+    """
+    Send a request to Gemini and return its answer as a Python dict (the AI is told to reply in JSON).
+    If the model is busy, wait and retry, then switch to the backup model.
+    """
     client = get_client(get_api_key())
-    response = client.models.generate_content(
-        model=MODEL,
-        contents=contents,
-        config=types.GenerateContentConfig(
-            temperature=temperature,
-            response_mime_type="application/json",
-        ),
-    )
-    return json.loads(response.text)
+    models = [get_setting("GEMINI_MODEL", DEFAULT_MODEL), get_setting("GEMINI_FALLBACK_MODEL", DEFAULT_FALLBACK_MODEL)]
+    models = list(dict.fromkeys(m for m in models if m))  # remove empty or duplicate names
+
+    last_error = None
+    for model in models:
+        for attempt in range(len(RETRY_WAITS) + 1):
+            try:
+                response = client.models.generate_content(
+                    model=model,
+                    contents=contents,
+                    config=types.GenerateContentConfig(
+                        temperature=temperature,
+                        response_mime_type="application/json",
+                    ),
+                )
+                return json.loads(response.text)
+            except Exception as e:
+                last_error = e
+                if is_model_missing_error(e):
+                    break  # this model name doesn't exist: try the backup model
+                if not is_busy_error(e):
+                    raise  # a different problem (e.g. wrong API key): show it straight away
+                if attempt < len(RETRY_WAITS):
+                    time.sleep(RETRY_WAITS[attempt])
+    raise last_error
 
 
 def generate_question(role, qtype, minutes, asked):
@@ -213,10 +249,13 @@ def start_session(role, qtype, minutes, n_questions):
 
 
 def show_error(error):
-    st.error(
-        "Sorry, the AI coach couldn't respond just now. This sometimes happens when the free API is busy. "
-        "Please wait a few seconds and try again."
-    )
+    if is_busy_error(error):
+        st.error(
+            "😅 The AI coach is very busy right now (Google's free AI service has high demand). "
+            "Please wait about a minute and click the button again."
+        )
+    else:
+        st.error("Sorry, the AI coach couldn't respond just now. Please try again in a few seconds.")
     with st.expander("Technical details"):
         st.code(str(error))
 
