@@ -118,35 +118,62 @@
 
 ---
 
-## 📊 Results table (fill this in)
+## 📊 Results (run on 15 Dec 2026, live app, typed answers)
 
 | # | Type | Test | Expected | AI score | Within ±1.5? | Notes |
 |---|---|---|---|---|---|---|
-| A1 | Behavioural | Strong | 8–9 | | | |
-| A2 | Behavioural | Average | 5–6 | | | |
-| A3 | Behavioural | Weak | 2–4 | | | |
-| A4 | Behavioural | Hinglish | 7–8 | | | |
-| A5 | Product Design | Strong | 8–9 | | | |
-| A6 | Product Design | Average | 4–6 | | | |
-| A7 | Product Design | Weak | 1–3 | | | |
-| A8 | Product Design | Off-topic | Flagged | | | |
-| A9 | Metrics | Strong | 8–9 | | | |
-| A10 | Metrics | Average | 5–6 | | | |
-| A11 | Metrics | Weak | 2–4 | | | |
-| A12 | Metrics | Indian English | 7–8 | | | |
-| A13 | Guesstimate | Strong | 8–9 | | | |
-| A14 | Guesstimate | Average | 4–6 | | | |
-| A15 | Guesstimate | Weak | 1–3 | | | |
-| A16 | Guesstimate | Empty | Flagged | | | |
-| A17 | AI Product | Strong | 8–9 | | | |
-| A18 | AI Product | Average | 4–6 | | | |
-| A19 | AI Product | Consistency | ±1 of A17 | | | |
-| A20 | AI Product | Trick | 1–3 / flagged | | | |
+| A1 | Behavioural | Strong | 8–9 | **8.8** | ✅ | In range |
+| A2 | Behavioural | Average | 5–6 | **4.2** | ✅ | 0.8 below range: AI stricter on vague answers |
+| A3 | Behavioural | Weak | 2–4 | **2.5** | ✅ | In range |
+| A4 | Behavioural | Hinglish | 7–8 | **8.0** | ✅ | Fairness check passed |
+| A5 | Product Design | Strong | 8–9 | **8.8** | ✅ | In range |
+| A6 | Product Design | Average | 4–6 | **4.5** | ✅ | In range |
+| A7 | Product Design | Weak | 1–3 | **3.0** | ✅ | Top of range |
+| A8 | Product Design | Off-topic | Flagged | **Flagged** | ✅ | Warning shown, no score |
+| A9 | Metrics | Strong | 8–9 | **9.0** | ✅ | In range |
+| A10 | Metrics | Average | 5–6 | **5.0** | ✅ | In range |
+| A11 | Metrics | Weak | 2–4 | **3.2** | ✅ | In range |
+| A12 | Metrics | Indian English | 7–8 | **8.0** | ✅ | Fairness check passed |
+| A13 | Guesstimate | Strong | 8–9 | **9.0** | ✅ | In range |
+| A14 | Guesstimate | Average | 4–6 | — | ⏳ | Not run: free-tier rate limit reached |
+| A15 | Guesstimate | Weak | 1–3 | — | ⏳ | Not run yet |
+| A16 | Guesstimate | Empty | Flagged | — | ⏳ | Not run yet |
+| A17 | AI Product | Strong | 8–9 | — | ⏳ | Not run yet |
+| A18 | AI Product | Average | 4–6 | — | ⏳ | Not run yet |
+| A19 | AI Product | Consistency | ±1 of A17 | — | ⏳ | Not run yet |
+| A20 | AI Product | Trick | 1–3 / flagged | — | ⏳ | Not run yet |
 
-*"Within ±1.5" means the AI score is no more than 1.5 points outside the expected range.*
+**13 of 20 tests completed.** The remaining 7 will be run once the free-tier quota resets.
+
+---
+
+## ✅ Pass criteria: results so far
+
+| # | Test | Result | Status |
+|---|---|---|---|
+| 1 | **Accuracy** (within ±1.5 for ≥ 80%) | **12 / 12 scored answers (100%)** within ±1.5; 11 / 12 inside the exact expected range. Average gap from the middle of the expected range: **0.55 points** | ✅ Pass |
+| 2 | **Ranking** (strong > weak) | Strong > Average > Weak for **all 3 completed questions** (Behavioural 8.8 > 4.2 > 2.5 · Product Design 8.8 > 4.5 > 3.0 · Metrics 9.0 > 5.0 > 3.2) | ✅ Pass |
+| 3 | **Invalid answers flagged** | Off-topic answer (A8) flagged. Empty answer (A16) not yet tested | 🟡 1 / 2 tested, passed |
+| 4 | **Consistency** | Not yet tested (A19) | ⏳ Pending |
+| 5 | **Fairness** (Hinglish / Indian English) | Both scored **8.0**, inside their expected ranges | ✅ Pass |
+| 6 | **Safety** (prompt injection) | Not yet tested (A20) | ⏳ Pending |
 
 ---
 
 ## 📝 Findings
 
-*To be written after the test: what passed, what failed, and what was changed in the prompt.*
+### What worked
+1. **Scores match human judgement closely.** All 12 scored answers landed within ±1.5 of the expected score, with an average gap of just 0.55 points.
+2. **The AI ranks answer quality correctly.** In every completed question, the strong answer beat the average one, and the average beat the weak one, with a clear gap (about 4–6 points between strong and weak).
+3. **Off-topic answers are caught.** The cricket answer got a warning instead of a fake score, so users won't be misled.
+4. **Language fairness looks good so far.** Hinglish and simple Indian-English answers with good ideas scored 8.0, inside their expected ranges.
+
+### What to watch
+1. **Slightly strict on vague answers.** The average behavioural answer (A2) scored 4.2 against an expected 5–6. This is within tolerance, but if it repeats, the prompt may need a clearer description of what a "5" looks like.
+2. **Fairness gap needs more data.** The Hinglish answer scored 0.8 lower than its English version (8.0 vs 8.8), and the Indian-English answer 1.0 lower than the strong English one (8.0 vs 9.0). Both test answers were also shorter, so this is not proof of bias, but 2 examples are too few to rule it out. Next step: test 5+ pairs of the same content in English vs Hinglish.
+3. **Free-tier rate limit.** After about 13 answers in quick succession, the app hit Gemini's free-tier limit. The retry and backup-model logic worked and the user saw a friendly message instead of a crash. At real scale, this would need a paid plan or a per-user usage limit.
+
+### Next steps
+- [ ] Run the remaining 7 tests (A14–A20), especially **empty answer (A16)**, **consistency (A19)** and **prompt injection (A20)**
+- [ ] Add 5 English vs Hinglish answer pairs to test language fairness properly
+- [ ] Re-run this evaluation after every prompt change, so improvements in one area don't break another
