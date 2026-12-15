@@ -240,12 +240,21 @@ def go_to_next_question():
         load_question()
 
 
-def start_session(role, qtype, minutes, n_questions):
+def start_session(role, qtype, minutes, n_questions, custom_question=""):
     s = st.session_state
     s.role, s.qtype = role, qtype
     s.time_limit, s.n_questions = minutes * 60, n_questions
     s.q_index, s.asked, s.results, s.tips = 0, [], {}, None
-    load_question()
+    if custom_question.strip():
+        # The user brought their own question (e.g. one they were asked in a real interview).
+        s.question = custom_question.strip()
+        s.asked.append(s.question)
+        s.attempt = 0
+        s.prev_score = None
+        s.start_time = time.time()
+        s.stage = "question"
+    else:
+        load_question()
 
 
 def show_error(error):
@@ -273,12 +282,17 @@ def setup_screen():
     col1, col2 = st.columns(2)
     minutes = col1.selectbox("Answer time", [1, 2, 3], index=1, format_func=lambda m: f"{m} minute{'s' if m > 1 else ''}")
     n_questions = col2.selectbox("Questions per session", [3, 5, 7], index=1)
+    custom_question = st.text_input(
+        "Optional: practise your own question",
+        placeholder="e.g. paste a question you were asked in a real interview",
+        help="Your question comes first. The rest of the session uses AI-generated questions.",
+    )
 
     if st.button("Start Interview", type="primary", use_container_width=True):
         with st.spinner("Preparing your first question..."):
             ok = False
             try:
-                start_session(role, qtype, minutes, n_questions)
+                start_session(role, qtype, minutes, n_questions, custom_question)
                 ok = True
             except Exception as e:
                 show_error(e)
