@@ -6,7 +6,7 @@ I bring 4+ years of hands-on experience with customers and businesses across **c
 
 - 🎓 B.Tech in Computer Science, Lovely Professional University
 - 📘 Airtribe Product Management Program
-- 🎯 Interested in: Voice AI, AI agents, AI for Bharat, consumer and B2B AI products
+- 🎯 Interested in: Voice AI, AI agents, AI for Bharat, consumer and B2B AI products, B2C AI products
 
 ---
 
